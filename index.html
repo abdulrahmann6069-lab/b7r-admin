@@ -30,6 +30,8 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .who{display:flex;align-items:center;gap:8px;white-space:nowrap}.who img,.who .ph{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}.who .ph{background:var(--card2);display:grid;place-items:center}
 .tag{font-size:12px;border-radius:999px;padding:1px 9px;font-weight:600;white-space:nowrap}.ok{background:rgba(34,195,142,.16);color:var(--green)}.bad{background:rgba(240,80,110,.16);color:var(--red)}.vipt{background:rgba(245,192,74,.2);color:var(--gold)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tab{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600}.tab.on{background:var(--pink);border-color:var(--pink);color:#1A0538}
+.rk{display:inline-block;width:28px;text-align:center;font-weight:700}
 .coinsIn{width:120px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--pink);padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none}.toast.on{opacity:1}
 ol{padding-inline-start:20px;color:var(--mute)}ol b{color:var(--ink)}
@@ -64,8 +66,9 @@ ol{padding-inline-start:20px;color:var(--mute)}ol b{color:var(--ink)}
   </section>
   <!-- step 3: dashboard -->
   <section id="dash" class="hide">
-    <h1>المستخدمين الحقيقيين</h1><p class="sub">التغييرات توصل للتطبيق مباشرة</p>
+    <h1>إدارة B7R LIVE</h1><p class="sub">كل التغييرات توصل للتطبيق مباشرة</p>
     <div class="kpis"><div class="kpi"><small>المستخدمين</small><b id="kU">0</b></div><div class="kpi"><small>نشطين آخر 24 ساعة</small><b id="kA">0</b></div><div class="kpi"><small>كوينزات عند المستخدمين</small><b id="kC" style="color:var(--gold)">0</b></div><div class="kpi"><small>محظورين</small><b id="kB" style="color:var(--red)">0</b></div></div>
+    <div class="row" id="tabs" style="margin-bottom:12px"></div>
     <div class="card"><div class="row" style="margin-bottom:12px"><input class="in" id="q" placeholder="ابحث بالاسم أو الإيميل" aria-label="بحث" style="flex:1 1 240px"></div><div class="scroll" id="tbl"></div></div>
   </section>
 </main>
@@ -86,24 +89,38 @@ let cfg=null;try{cfg=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 $('#cfgSave').onclick=()=>{const c=parseCfg($('#cfgIn').value);if(!c){toast('ما قدرت أقرأ الإعدادات، تأكد إنك نسخت الكود كامل');return}try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}location.reload()};
 $('#resetCfg').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
 if(!cfg){show('cfgBox')}else{
-  firebase.initializeApp(cfg);const auth=firebase.auth(),db=firebase.firestore();let users=[],unsub=null;
+  firebase.initializeApp(cfg);const auth=firebase.auth(),db=firebase.firestore();let users=[],rooms=[],reqs=[],unsub=null,unsubs=[],tab='users';
   $('#inBtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('ما تم الدخول: '+e.code));
   $('#outBtn').onclick=()=>auth.signOut();
   auth.onAuthStateChanged(u=>{if(unsub){unsub();unsub=null}
     if(!u){$('#me').textContent='';$('#outBtn').classList.add('hide');show('loginBox');return}
     $('#me').textContent=u.email;$('#outBtn').classList.remove('hide');show('dash');
-    unsub=db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));draw()},e=>{show('loginBox');toast(e.code==='permission-denied'?'هذا الحساب ما عنده صلاحية إدارة':'خطأ: '+e.code)})});
+    unsubs.forEach(f=>f());const err=e=>{show('loginBox');toast(e.code==='permission-denied'?'هذا الحساب ما عنده صلاحية إدارة':'خطأ: '+e.code)};
+    unsubs=[db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err),db.collection('rooms').onSnapshot(s=>{rooms=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err),db.collection('agencyRequests').onSnapshot(s=>{reqs=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err)]});
   function draw(){const day=Date.now()-864e5;$('#kU').textContent=fmt(users.length);$('#kA').textContent=fmt(users.filter(u=>(u.lastSeen||0)>day).length);$('#kC').textContent=fmt(users.reduce((a,u)=>a+(u.coins||0),0));$('#kB').textContent=fmt(users.filter(u=>u.banned).length);
-    const q=$('#q').value.trim();const list=users.filter(u=>!q||(u.name||'').includes(q)||(u.email||'').includes(q)).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
-    $('#tbl').innerHTML=`<table><thead><tr><th>المستخدم</th><th>الكوينزات</th><th>VIP</th><th>آخر ظهور</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${list.map(u=>`<tr><td><span class="who">${u.photo?`<img src="${esc(u.photo)}" alt="">`:'<span class="ph">؟</span>'}<span><b>${esc(u.name||'بدون اسم')}</b><br><small style="color:var(--mute);direction:ltr">${esc(u.email)}</small></span></span></td>
+    const pend=reqs.filter(r=>r.status==='pending').length;
+    $('#tabs').innerHTML=[['users','المستخدمين ('+users.length+')'],['rooms','الغرف ('+rooms.length+')'],['agency','طلبات الوكالات ('+pend+')'],['rank','الترتيب']].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+    $('#q').parentElement.style.display=tab==='users'?'':'none';
+    if(tab==='users'){const q=$('#q').value.trim();const list=users.filter(u=>!q||(u.name||'').includes(q)||(u.email||'').includes(q)).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
+    $('#tbl').innerHTML=`<table><thead><tr><th>المستخدم</th><th>الكوينزات</th><th>VIP</th><th>الدور</th><th>آخر ظهور</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${list.map(u=>`<tr><td><span class="who">${u.photo?`<img src="${esc(u.photo)}" alt="">`:'<span class="ph">؟</span>'}<span><b>${esc(u.name||'بدون اسم')}</b><br><small style="color:var(--mute);direction:ltr">${esc(u.email)}</small></span></span></td>
       <td><div class="row"><input class="in coinsIn" type="number" value="${u.coins||0}" data-c="${u.id}" aria-label="كوينزات ${esc(u.name)}"><button class="b p" data-set="${u.id}">حفظ</button></div></td>
       <td><div class="row"><span class="tag vipt">VIP ${u.vip||0}</span><button class="b" data-vip="${u.id}" data-d="1">+</button><button class="b" data-vip="${u.id}" data-d="-1">−</button></div></td>
+      <td>${u.role==='agent'?`<span class="tag ok">وكيل: ${esc(u.agencyName||'')}</span>`:'مستخدم'}</td>
       <td style="white-space:nowrap;color:var(--mute)">${u.lastSeen?new Date(u.lastSeen).toLocaleString('ar-SA'):'—'}</td>
       <td>${u.banned?'<span class="tag bad">محظور</span>':'<span class="tag ok">نشط</span>'}</td>
-      <td><button class="b ${u.banned?'g':'r'}" data-ban="${u.id}">${u.banned?'فك الحظر':'حظر'}</button></td></tr>`).join('')||'<tr><td colspan="6" style="color:var(--mute)">ما فيه مستخدمين للحين</td></tr>'}</tbody></table>`}
+      <td><button class="b ${u.banned?'g':'r'}" data-ban="${u.id}">${u.banned?'فك الحظر':'حظر'}</button></td></tr>`).join('')||'<tr><td colspan="7" style="color:var(--mute)">ما فيه مستخدمين للحين</td></tr>'}</tbody></table>`}
+    if(tab==='rooms')$('#tbl').innerHTML=`<table><thead><tr><th>الغرفة</th><th>صاحبها</th><th>على المايك</th><th>مجموع الهدايا</th><th>أُنشئت</th><th></th></tr></thead><tbody>${rooms.map(r=>`<tr><td><b>${esc(r.name)}</b><br><small style="color:var(--mute)">${esc(r.topic||'')}</small></td><td>${esc(r.ownerName)}</td><td>${Object.keys(r.seats||{}).length}</td><td style="color:var(--gold)">${fmt(r.giftTotal)}</td><td style="color:var(--mute);white-space:nowrap">${r.created?new Date(r.created).toLocaleDateString('ar-SA'):'—'}</td><td><button class="b r" data-delroom="${r.id}">حذف</button></td></tr>`).join('')||'<tr><td colspan="6" style="color:var(--mute)">ما فيه غرف للحين</td></tr>'}</tbody></table>`;
+    if(tab==='agency')$('#tbl').innerHTML=`<table><thead><tr><th>الوكالة</th><th>المتقدم</th><th>الدولة</th><th>المضيفين</th><th>التواصل</th><th>الحالة</th><th></th></tr></thead><tbody>${reqs.sort((a,b)=>(b.t||0)-(a.t||0)).map(r=>`<tr><td><b>${esc(r.agencyName)}</b></td><td>${esc(r.userName)}<br><small style="color:var(--mute)">${esc(r.email)}</small></td><td>${esc(r.country)}</td><td>${r.hosts||0}</td><td>${esc(r.contact)}</td><td>${r.status==='approved'?'<span class="tag ok">مقبول</span>':r.status==='rejected'?'<span class="tag bad">مرفوض</span>':'<span class="tag vipt">قيد المراجعة</span>'}</td><td style="white-space:nowrap">${r.status==='pending'?`<button class="b g" data-agr="approved" data-id="${r.id}">قبول</button> <button class="b r" data-agr="rejected" data-id="${r.id}">رفض</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" style="color:var(--mute)">ما فيه طلبات</td></tr>'}</tbody></table>`;
+    if(tab==='rank'){const cols=[['الأغنى','coins'],['أكثر الداعمين','giftsSent'],['أكثر المضيفين استلاماً','giftsRecv']];
+      $('#tbl').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">${cols.map(([l,f])=>`<div><h3 style="margin:0 0 8px;font-size:16px">${l}</h3>${[...users].filter(u=>!u.banned).sort((a,b)=>(b[f]||0)-(a[f]||0)).slice(0,10).map((u,i)=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span class="who"><span class="rk" style="color:${['#F5C04A','#C9D3DC','#D9925B'][i]||'var(--mute)'}">${i+1}</span>${u.photo?`<img src="${esc(u.photo)}" alt="" style="width:30px;height:30px">`:'<span class="ph" style="width:30px;height:30px">؟</span>'}${esc(u.name)}</span><b style="color:var(--gold)">${fmt(u[f])}</b></div>`).join('')||'<p style="color:var(--mute)">—</p>'}</div>`).join('')}</div>`}
+  }
   $('#q').oninput=draw;
   const upd=(id,data,msg)=>db.collection('users').doc(id).update(data).then(()=>toast(msg)).catch(e=>toast('ما تم: '+e.code));
-  document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const u=users.find(x=>x.id===(t.dataset.set||t.dataset.vip||t.dataset.ban));if(!u)return;
+  document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.tab){tab=t.dataset.tab;draw();return}
+    if(t.dataset.delroom){if(confirm('حذف الغرفة نهائياً؟'))db.collection('rooms').doc(t.dataset.delroom).delete().then(()=>toast('انحذفت الغرفة')).catch(e=>toast('ما تم: '+e.code));return}
+    if(t.dataset.agr){const r=reqs.find(x=>x.id===t.dataset.id);db.collection('agencyRequests').doc(r.id).update({status:t.dataset.agr}).then(()=>t.dataset.agr==='approved'?db.collection('users').doc(r.uid||r.id).update({role:'agent',agencyName:r.agencyName}):null).then(()=>toast(t.dataset.agr==='approved'?'تم قبول الوكالة':'تم الرفض')).catch(e=>toast('ما تم: '+e.code));return}
+    const u=users.find(x=>x.id===(t.dataset.set||t.dataset.vip||t.dataset.ban));if(!u)return;
     if(t.dataset.set){const v=Math.max(0,parseInt(document.querySelector(`[data-c="${u.id}"]`).value)||0);upd(u.id,{coins:v},`رصيد ${u.name} صار ${fmt(v)}`)}
     if(t.dataset.vip){const v=Math.max(0,Math.min(15,(u.vip||0)+ +t.dataset.d));upd(u.id,{vip:v},`${u.name} صار VIP ${v}`)}
     if(t.dataset.ban){if(!u.banned&&!confirm(`حظر ${u.name}؟`))return;upd(u.id,{banned:!u.banned},u.banned?'تم فك الحظر':'تم الحظر')}});
