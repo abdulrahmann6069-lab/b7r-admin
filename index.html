@@ -171,7 +171,17 @@ async function mediaTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(
   let L=[];try{L=await mediaIndex()}catch(e){$('#tbl').innerHTML='<p style="padding:20px">ما قدرنا نحمّل: '+esc(e.code||e.message||'')+'</p>';return}
   if(tab!=='media')return;
   const posters={};await Promise.all(L.map(it=>db.collection('config').doc('mp_'+it.id).get().then(d=>{if(d.exists)posters[it.id]=d.data().d}).catch(()=>{})));
-  $('#tbl').innerHTML=`<div class="kpi" style="max-width:640px;margin-bottom:14px"><b style="font-size:15px">➕ إضافة فيديو</b>
+  const BUILT={frm:[['neon','نيون'],['ocean','موج'],['laurel','غار ذهبي'],['flame','لهب'],['ramadan','إطار رمضان'],['eid','إطار العيد'],['winter','إطار الشتاء'],['summer','إطار الصيف'],['love','إطار الحب'],['party','إطار الاحتفالات']],
+    ent:[['car','سيارة وردية'],['gold','سيارة ذهبية'],['jet','طيارة نفاثة'],['dragon','تنين'],['dragonb','التنين الأزرق'],['wings','الأجنحة الفضية'],['royal','الدخول الملكي'],['galaxy','المجرة والنجوم'],['bolt','البرق الأزرق'],['party','الاحتفالات']]};
+  window._grantOpts=c=>BUILT[c].map(([i,n])=>`<option value="${i}">${n}</option>`).join('')+L.filter(it=>it.type===(c==='frm'?'frame':'ent')).map(it=>`<option value="v_${esc(it.id)}">🎬 ${esc(it.name||'')}</option>`).join('');
+  $('#tbl').innerHTML=`<div class="kpi" style="max-width:640px;margin-bottom:14px"><b style="font-size:15px">🎁 إهداء إطار أو دخولية لعضو</b>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+      <input class="in" id="grId" placeholder="ID العضو" style="width:140px" aria-label="ID العضو">
+      <select class="in" id="grC" aria-label="النوع"><option value="frm">إطار</option><option value="ent">دخولية</option></select>
+      <select class="in" id="grItem" aria-label="العنصر">${window._grantOpts('frm')}</select>
+      <select class="in" id="grDays" aria-label="المدة"><option value="7">7 أيام</option><option value="30" selected>30 يوم</option><option value="90">90 يوم</option><option value="365">سنة</option></select>
+      <button class="b" id="grGo">إهداء</button><span id="grWho" style="color:var(--mute)"></span></div></div>
+    <div class="kpi" style="max-width:640px;margin-bottom:14px"><b style="font-size:15px">➕ إضافة فيديو</b>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
       <select class="in" id="mdType" aria-label="النوع"><option value="frame">إطار صورة</option><option value="gift">هدية</option><option value="ent">دخولية</option></select>
       <input class="in" id="mdName" placeholder="الاسم (مثلاً: إطار النار)" style="width:200px" aria-label="الاسم">
@@ -179,6 +189,8 @@ async function mediaTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(
       <select class="in" id="mdBlend" aria-label="الخلفية"><option value="black">خلفية سوداء (أخفيها تلقائياً)</option><option value="alpha">WebM شفاف</option></select>
       <select class="in" id="mdRep" aria-label="التكرار"><option value="1">يتكرر مرة</option><option value="2" selected>يتكرر مرتين</option><option value="3">3 مرات</option><option value="5">5 مرات</option></select>
       <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="mdSound" checked> بالصوت</label>
+      <select class="in" id="mdVip" aria-label="خاص بـ VIP"><option value="0">للكل</option>${Array.from({length:20},(_,i)=>`<option value="${i+1}">VIP${i+1} وفوق</option>`).join('')}</select>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="mdGift" checked> يتهادى</label>
     </div>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
       <input type="file" id="mdFile" accept="video/mp4,video/webm,video/quicktime" aria-label="ملف الفيديو">
@@ -188,8 +200,10 @@ async function mediaTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(
     <h3 style="margin:6px 0 10px">🎬 الفيديوهات (${L.length})</h3>${L.length?`<table><thead><tr><th>الصورة</th><th>الاسم</th><th>النوع</th><th>السعر</th><th>الحجم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${L.map(it=>`<tr>
       <td>${posters[it.id]?`<img src="${posters[it.id]}" alt="" style="width:56px;height:56px;object-fit:contain;background:#1a1030;border-radius:10px">`:'—'}</td>
       <td><b>${esc(it.name||'')}</b></td><td>${it.type==='gift'?'🎁 هدية':it.type==='ent'?'🚀 دخولية':'⭕ إطار'}</td><td>${fmt(it.price||0)}</td><td>${(it.size/1048576).toFixed(1)}MB</td>
-      <td>${it.on===false?'<span class="tag">متوقف</span>':'<span class="tag ok">ظاهر</span>'}<br><small style="color:var(--mute)">${it.type!=='frame'?`${it.sound===false?'🔇':'🔊'} ×${it.rep||(it.type==='ent'?1:2)}`:''}</small></td>
+      <td>${it.on===false?'<span class="tag">متوقف</span>':'<span class="tag ok">ظاهر</span>'}${it.vip?` <span class="tag" style="color:#F2C45A">VIP${it.vip}+</span>`:''}${it.type!=='gift'&&it.gift!==false?' <span class="tag">🎁 يتهادى</span>':''}<br><small style="color:var(--mute)">${it.type!=='frame'?`${it.sound===false?'🔇':'🔊'} ×${it.rep||(it.type==='ent'?1:2)}`:''}</small></td>
       <td><button class="b" data-mdedit="${esc(it.id)}">تعديل</button> <button class="b" data-mdon="${esc(it.id)}">${it.on===false?'إظهار':'إيقاف'}</button> <button class="b" data-mddel="${esc(it.id)}" style="background:#5E0A1E">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p style="color:var(--mute)">ما رفعت فيديوهات للحين</p>'}`;
+  $('#grC').onchange=()=>{$('#grItem').innerHTML=window._grantOpts($('#grC').value)};
+  $('#grId').oninput=()=>{const q=$('#grId').value.trim().toUpperCase();const u=users.find(x=>String(x.shortId||'').toUpperCase()===q);$('#grWho').textContent=q?(u?'👤 '+(u.name||''):'ما لقينا هالـ ID'):''};
   $('#mdFile').onchange=()=>{const f=$('#mdFile').files[0],v=$('#mdPrev');if(!f){v.style.display='none';return}v.src=URL.createObjectURL(f);v.style.display='block';v.play().catch(()=>{});
     if(!$('#mdName').value)$('#mdName').value=f.name.replace(/\.[^.]+$/,'')}}
 
@@ -212,7 +226,7 @@ async function mediaUpload(){const f=$('#mdFile').files[0],type=$('#mdType').val
     const id=Date.now().toString(36),n=Math.ceil(b64.length/MCHUNK);
     for(let k=0;k<n;k++){st(`أرفع ${k+1} من ${n}...`);await db.collection('config').doc(`mc_${id}_${k}`).set({d:b64.slice(k*MCHUNK,(k+1)*MCHUNK)})}
     st('أحفظ الصورة...');await db.collection('config').doc('mp_'+id).set({d:P.png});
-    const L=await mediaIndex();L.push({id,type,name,price,mime:f.type||'video/mp4',blend,n,size:f.size,on:true,t:Date.now(),rep:type==='ent'?Math.min(3,+$('#mdRep').value||1):(+$('#mdRep').value||2),sound:$('#mdSound').checked});
+    const L=await mediaIndex();L.push({id,type,name,price,mime:f.type||'video/mp4',blend,n,size:f.size,on:true,t:Date.now(),vip:type==='gift'?0:(+$('#mdVip').value||0),gift:type!=='gift'&&$('#mdGift').checked,rep:type==='ent'?Math.min(3,+$('#mdRep').value||1):(+$('#mdRep').value||2),sound:$('#mdSound').checked});
     await db.collection('config').doc('media').set({items:L});
     toast('تم النشر ✅');st('');mediaTab()}catch(e){toast('ما تم: '+(e.code||e.message||''));st('');$('#mdUp').disabled=false}}
 
@@ -220,7 +234,8 @@ async function mediaEdit(id){const L=await mediaIndex();const it=L.find(x=>x.id=
   const nm=prompt('الاسم',it.name||'');if(nm===null)return;const pr=prompt('السعر بالكوينز',String(it.price||0));if(pr===null)return;
   it.name=nm.trim()||it.name;it.price=Math.max(0,Math.floor(+pr||0));
   if(it.type!=='frame'){const rp=prompt('كم مرة يتكرر الفيديو؟ (1-5)',String(it.rep||2));if(rp!==null)it.rep=Math.max(1,Math.min(5,Math.floor(+rp||2)));it.sound=confirm('يطلع بالصوت؟ (موافق = بالصوت، إلغاء = بدون صوت)')}
-  it.t=it.t;await db.collection('config').doc('media').set({items:L});toast('تم التعديل');mediaTab()}
+  if(it.type!=='gift'){const vv=prompt('خاص بـ VIP كم وفوق؟ (0 = للكل)',String(it.vip||0));if(vv!==null)it.vip=Math.max(0,Math.min(20,Math.floor(+vv||0)));it.gift=confirm('الأعضاء يقدرون يهدونه لبعض؟ (موافق = إيه)')}
+  await db.collection('config').doc('media').set({items:L});toast('تم التعديل');mediaTab()}
 async function mediaToggle(id){const L=await mediaIndex();const it=L.find(x=>x.id===id);if(!it)return;it.on=it.on===false;await db.collection('config').doc('media').set({items:L});toast(it.on?'صار ظاهر':'توقف');mediaTab()}
 async function mediaDelete(id){if(!confirm('حذف نهائي؟ اللي اشتروا الإطار يرجع لهم إطار VIP.'))return;const L=await mediaIndex();const it=L.find(x=>x.id===id);
   await db.collection('config').doc('media').set({items:L.filter(x=>x.id!==id)});
@@ -228,6 +243,10 @@ async function mediaDelete(id){if(!confirm('حذف نهائي؟ اللي اشت�
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.id==='mdUp'){mediaUpload();return}
+  if(t.id==='grGo'){const q=$('#grId').value.trim().toUpperCase();const u=users.find(x=>String(x.shortId||'').toUpperCase()===q);if(!u){toast('اكتب ID صحيح');return}
+    const c=$('#grC').value,id=$('#grItem').value,days=+$('#grDays').value||30,nm=$('#grItem').selectedOptions[0]?.textContent||id;
+    if(!confirm(`تهدي «${nm}» لـ ${u.name||''} لمدة ${days} يوم؟`))return;
+    db.collection('rooms/sgift_'+u.id+'/messages').add({uid:auth.currentUser.uid,from:'الإدارة',to:u.id,c,id,days,t:Date.now()}).then(()=>{toast('تم الإهداء 🎁 يوصله أول ما يفتح التطبيق');$('#grId').value='';$('#grWho').textContent=''}).catch(er=>toast('ما تم: '+er.code));return}
   if(t.dataset.mdedit){mediaEdit(t.dataset.mdedit).catch(er=>toast('ما تم: '+er.code));return}
   if(t.dataset.mdon){mediaToggle(t.dataset.mdon).catch(er=>toast('ما تم: '+er.code));return}
   if(t.dataset.mddel){mediaDelete(t.dataset.mddel).catch(er=>toast('ما تم: '+er.code));return}});
