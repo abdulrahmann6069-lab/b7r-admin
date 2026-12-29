@@ -102,7 +102,7 @@ if(!cfg){show('cfgBox')}else{
     unsubs=[db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err),db.collection('rooms').onSnapshot(s=>{rooms=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err),db.collection('agencyRequests').onSnapshot(s=>{reqs=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err)]});
   function draw(){const day=Date.now()-864e5;$('#kU').textContent=fmt(users.length);$('#kA').textContent=fmt(users.filter(u=>(u.lastSeen||0)>day).length);$('#kC').textContent=fmt(users.reduce((a,u)=>a+(u.coins||0),0));$('#kB').textContent=fmt(users.filter(u=>u.banned).length);
     const pend=reqs.filter(r=>r.status==='pending').length;
-    $('#tabs').innerHTML=[['users','المستخدمين ('+users.length+')'],['rooms','الغرف ('+rooms.length+')'],['agency','طلبات الوكالات ('+pend+')'],['hosts','طلبات المضيفين ('+users.filter(u=>u.hostReq&&u.hostReq.status==='pending').length+')'],['sellers','🏦 وكلاء الشحن'],['fams','🏰 العائلات والمتجر'],['earn','💰 المضيفين وأرباحهم'],['rank','الترتيب'],['inv','الدعوات'],['cfg','إعدادات الصوت'],['media','🎬 فيديوهات الإطارات والهدايا والدخوليات'],['rep','🚩 البلاغات']].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+    $('#tabs').innerHTML=[['users','المستخدمين ('+users.length+')'],['rooms','الغرف ('+rooms.length+')'],['agency','طلبات الوكالات ('+pend+')'],['hosts','طلبات المضيفين ('+users.filter(u=>u.hostReq&&u.hostReq.status==='pending').length+')'],['sellers','🏦 وكلاء الشحن'],['fams','🏰 العائلات والمتجر'],['earn','💰 المضيفين وأرباحهم'],['rank','الترتيب'],['inv','الدعوات'],['cfg','إعدادات الصوت'],['media','🎬 فيديوهات الإطارات والهدايا والدخوليات'],['rep','🚩 البلاغات'],['dms','💬 المحادثات']].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
     $('#q').parentElement.style.display=tab==='users'?'':'none';
     if(tab==='users'){setTimeout(loadPend,50);const q=$('#q').value.trim();const list=users.filter(u=>!q||(u.name||'').includes(q)||(u.email||'').includes(q)).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
     $('#tbl').innerHTML=`<table><thead><tr><th>المستخدم</th><th>الكوينزات</th><th>VIP</th><th>الدور</th><th>آخر ظهور</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${list.map(u=>`<tr><td><span class="who">${u.photo?`<img src="${esc(u.photo)}" alt="">`:'<span class="ph">؟</span>'}<span><b>${esc(u.name||'بدون اسم')}</b> <small style="color:var(--gold)">ID ${esc(String(u.shortId||''))}</small><br><small style="color:var(--mute);direction:ltr">${esc(u.email)}</small></span></span></td>
@@ -122,6 +122,7 @@ if(!cfg){show('cfgBox')}else{
     if(tab==='fams'){famsTab();return}
     if(tab==='media'){mediaTab();return}
     if(tab==='rep'){repTab();return}
+    if(tab==='dms'){dmsTab();return}
     if(tab==='sellers'){const S2=users.filter(u=>u.seller).sort((a,b)=>(b.sellerBought||0)-(a.sellerBought||0));const F=v=>`<span title="${Number(v||0).toLocaleString('en-US')}">${fmt(v||0)}</span>`;
       $('#tbl').innerHTML=`<div class="kpi" style="max-width:620px;margin-bottom:12px"><b style="font-size:15px">➕ إضافة وكيل شحن</b><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input class="in" id="slAddId" placeholder="ID المستخدم" style="width:160px" aria-label="ID المستخدم"><button class="b p" id="slAdd">اجعله وكيل شحن</button></div><small style="color:var(--mute)">الوكيل يشتري منك كوينزات (تضيفها لمخزونه هنا)، ويشحن الزبائن من داخل التطبيق من «مركز وكيل الشحن» في صفحته.</small></div>
       <table><thead><tr><th>الوكيل</th><th>المخزون الحالي</th><th>اشترى منك</th><th>شحن للزبائن</th><th>بيع كوينزات له</th><th></th></tr></thead><tbody>${S2.map(u=>`<tr><td><span class="who">${u.photo?`<img src="${esc(u.photo)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover">`:''}<span><b>${esc(u.name||'')}</b><br><small style="color:var(--mute)">ID: ${esc(u.shortId||'—')}</small></span></span></td>
@@ -252,6 +253,46 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.mddel){mediaDelete(t.dataset.mddel).catch(er=>toast('ما تم: '+er.code));return}});
 
 /* ---------- 🚩 reports from members ---------- */
+/* ---------- 💬 private conversations: review for insults / scams, ban the sender ---------- */
+const DM_FLAG=/تحويل|حول(ي|لي)|حساب|آيبان|ايبان|iban|بنك|بطاق|فيزا|رقم(ك| الحساب)|واتس|whats|سناب|snap|تلي(قرام|جرام)|telegram|انستا|insta|كاش|stc ?pay|شحن رخيص|خصم|ارسل (لي )?الكود|الكود|كلمة (السر|المرور)|باسورد|password|رابط|http|\.com|احتيال|نصب|كلب|حمار|زق|حقير|تف |لعن|يلعن|منيوك|قحب|شرموط|خول|زب|كس/i;
+let DMV={list:[],open:null};
+const dmName=uid=>{const u=users.find(x=>x.id===uid);return u?(u.name||'—'):'(محذوف)'};
+const dmSid=uid=>{const u=users.find(x=>x.id===uid);return u?String(u.shortId||''):''};
+async function dmsTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(--mute)">جاري التحميل...</p>';
+  try{const r=await db.collection('rooms/dmidx/messages').orderBy('t','desc').limit(1500).get();const by={};
+    r.docs.forEach(d=>{const x=d.data();if(!x.dm)return;const c=by[x.dm]||(by[x.dm]={dm:x.dm,t:0,n:0,flag:0,last:''});c.n++;if(x.t>c.t){c.t=x.t;c.last=x.p||''}if(DM_FLAG.test(x.p||''))c.flag++});
+    DMV.list=Object.values(by);dmsDraw()}catch(e){$('#tbl').innerHTML='<p style="padding:20px">ما قدرنا نحمّل: '+esc(e.code||e.message||'')+'</p>'}}
+function dmsDraw(){if(tab!=='dms')return;const L=DMV.list.slice().sort((a,b)=>(b.flag>0)-(a.flag>0)||b.t-a.t);
+  const pair=dm=>dm.replace(/^dm_/,'').split('_');
+  $('#tbl').innerHTML=`<h3 style="margin:6px 0 4px">💬 المحادثات الخاصة (${L.length})</h3>
+   <p style="color:var(--mute);margin:0 0 10px;font-size:13px">اللي فيها كلمات مشبوهة (تحويل، حساب، أرقام تواصل، روابط، سب) تطلع فوق بعلامة ⚠️. افتح المحادثة وشوف بنفسك قبل الحظر.</p>
+   <button class="b" data-dmold="1">🔎 فحص المحادثات القديمة (قبل هذا التحديث)</button>
+   ${L.length?`<table style="margin-top:10px"><thead><tr><th>الطرفين</th><th>آخر رسالة</th><th>الوقت</th><th></th></tr></thead><tbody>${L.map(c=>{const[a,b]=pair(c.dm);return `<tr><td>${c.flag?'<span class="tag bad">⚠️ '+c.flag+'</span> ':''}<b>${esc(dmName(a))}</b> <small style="color:var(--gold)">${esc(dmSid(a))}</small><br><b>${esc(dmName(b))}</b> <small style="color:var(--gold)">${esc(dmSid(b))}</small></td><td>${esc(c.last)}</td><td>${c.t?new Date(c.t).toLocaleString('ar'):''}</td><td><button class="b" data-dmopen="${esc(c.dm)}">فتح</button></td></tr>`}).join('')}</tbody></table>`:'<p style="color:var(--mute);margin-top:12px">ما فيه محادثات مسجلة للحين. المحادثات الجديدة تطلع هنا تلقائياً، والقديمة اضغط فحص.</p>'}
+   <div id="dmBox"></div>`}
+async function dmsOld(){toast('جاري الفحص…');const ids=new Set(DMV.list.map(c=>c.dm));const pairs=new Set();
+  users.forEach(u=>(u.following||[]).forEach(v=>{if(v!==u.id)pairs.add('dm_'+[u.id,v].sort().join('_'))}));let found=0;
+  for(const dm of pairs){if(ids.has(dm))continue;try{const r=await db.collection('rooms/'+dm+'/messages').orderBy('t','desc').limit(1).get();const d=r.docs[0];if(d){const x=d.data();DMV.list.push({dm,t:x.t||0,n:1,flag:DM_FLAG.test(x.text||'')?1:0,last:x.text||''});found++}}catch(e){}}
+  toast(found?'لقيت '+found+' محادثة قديمة':'ما فيه محادثات قديمة زيادة');dmsDraw()}
+async function dmsOpen(dm){const box=$('#dmBox');if(!box)return;box.innerHTML='<p style="color:var(--mute)">جاري التحميل...</p>';box.scrollIntoView({behavior:'smooth'});
+  try{const r=await db.collection('rooms/'+dm+'/messages').orderBy('t','desc').limit(400).get();const ms=r.docs.map(d=>d.data()).reverse();const[a,b]=dm.replace(/^dm_/,'').split('_');
+    const ban=uid=>{const u=users.find(x=>x.id===uid);return u&&uid!==auth.currentUser?.uid?`<button class="b" data-dmban="${esc(uid)}" style="background:#5E0A1E">${u.banned?'فك حظر':'حظر'} ${esc(u.name||'')}</button>`:''};
+    box.innerHTML=`<div style="margin-top:18px;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><b>محادثة ${esc(dmName(a))} و ${esc(dmName(b))}</b> (${ms.length} رسالة) ${ban(a)} ${ban(b)} <label style="margin-inline-start:auto;font-size:13px"><input type="checkbox" id="dmOnlyFlag"> المشبوهة بس</label></div>
+      <div id="dmMsgs" style="max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:6px">${ms.map((m,i)=>{const fl=DM_FLAG.test(m.text||'');return `<div class="dmm${fl?' fl':''}" style="padding:8px 10px;border-radius:10px;background:${fl?'rgba(240,80,110,.18)':'rgba(255,255,255,.05)'};${m.uid===a?'':'margin-inline-start:40px'}">
+        <small style="color:var(--gold)">${esc(dmName(m.uid))}</small> <small style="color:var(--mute)">${m.t?new Date(m.t).toLocaleString('ar'):''}</small> ${fl?'<span class="tag bad">⚠️</span>':''}<br>
+        ${m.img?`<img data-dmi="${i}" style="max-width:220px;max-height:220px;border-radius:8px;cursor:zoom-in" alt="صورة">`:m.au?`<audio controls data-dma="${i}" style="height:34px"></audio>`:`<span data-dmt="${i}"></span>`}</div>`}).join('')||'<p style="color:var(--mute)">فاضية</p>'}</div></div>`;
+    box.querySelectorAll('[data-dmt]').forEach(s=>s.textContent=ms[+s.dataset.dmt].text||'');
+    box.querySelectorAll('img[data-dmi]').forEach(im=>im.src=ms[+im.dataset.dmi].img);
+    box.querySelectorAll('audio[data-dma]').forEach(au=>au.src=ms[+au.dataset.dma].au);
+    $('#dmOnlyFlag').onchange=e=>box.querySelectorAll('.dmm:not(.fl)').forEach(x=>x.style.display=e.target.checked?'none':'');DMV.open=dm}
+  catch(e){box.innerHTML='<p>ما قدرنا نحمّل: '+esc(e.code||e.message||'')+'</p>'}}
+document.addEventListener('click',e=>{const im=e.target.closest('img[data-dmi]');if(im){window.open().document.write('<img src="'+im.src+'" style="max-width:100%">');return}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.dmopen){dmsOpen(t.dataset.dmopen);return}
+  if(t.dataset.dmold){dmsOld();return}
+  if(t.dataset.dmban){const u=users.find(x=>x.id===t.dataset.dmban);if(!u)return;if(!u.banned&&!confirm(`حظر ${u.name||''}؟`))return;
+    db.collection('users').doc(u.id).update({banned:!u.banned}).then(()=>{u.banned=!u.banned;toast(u.banned?'تم الحظر':'تم فك الحظر');if(DMV.open)dmsOpen(DMV.open)}).catch(er=>toast('ما تم: '+er.code));return}});
+
 async function repTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(--mute)">جاري التحميل...</p>';
   try{const[a,b]=await Promise.all([db.collection('rooms/reports/messages').orderBy('t','desc').limit(200).get(),db.collection('rooms/reportsok/messages').limit(500).get()]);
     const done=new Set(b.docs.map(d=>d.data().id));const L=a.docs.map(d=>({id:d.id,...d.data()}));const open=L.filter(r=>!done.has(r.id)),old=L.filter(r=>done.has(r.id));
