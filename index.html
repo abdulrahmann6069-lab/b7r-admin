@@ -191,8 +191,6 @@ const upd=(id,data,msg)=>db.collection('users').doc(id).update(data).then(()=>to
       $('#slLogBox').innerHTML=`<h3 style="margin:0 0 8px;font-size:15px">سجل ${esc(u.name||'')}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px"><div><b>اشترى منك</b>${B.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)">${new Date(x.t).toLocaleString('ar-SA')} — <b style="color:#F5C04A">${Number(x.amount).toLocaleString('en-US')}</b></div>`).join('')||'<div style="color:var(--mute)">—</div>'}</div><div><b>شحن للزبائن</b>${S3.map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)">${new Date(x.t).toLocaleString('ar-SA')} — ${esc(x.toName||'')} (${esc(x.toId||'')}) <b style="color:#7FF3B0">${Number(x.amount).toLocaleString('en-US')}</b></div>`).join('')||'<div style="color:var(--mute)">—</div>'}</div></div>`}).catch(e=>toast('ما قدرت أجيب السجل'));return}
     if(t.dataset.ban){if(!u.banned&&!confirm(`حظر ${u.name}؟`))return;upd(u.id,{banned:!u.banned},u.banned?'تم فك الحظر':'تم الحظر')}});
 }
-}
-
 /* ---------- 🎬 video frames & video gifts (stored in Firestore config/*, read by the app) ---------- */
 const MCHUNK=700000, MMAX=3*1024*1024;
 async function mediaIndex(){const d=await db.collection('config').doc('media').get();return (d.exists&&d.data().items)||[]}
@@ -253,6 +251,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.mdon){mediaToggle(t.dataset.mdon).catch(er=>toast('ما تم: '+er.code));return}
   if(t.dataset.mddel){mediaDelete(t.dataset.mddel).catch(er=>toast('ما تم: '+er.code));return}});
 
+}
 </script>
 </body>
 </html>
