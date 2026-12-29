@@ -102,7 +102,7 @@ if(!cfg){show('cfgBox')}else{
     unsubs=[db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err),db.collection('rooms').onSnapshot(s=>{rooms=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err),db.collection('agencyRequests').onSnapshot(s=>{reqs=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err)]});
   function draw(){const day=Date.now()-864e5;$('#kU').textContent=fmt(users.length);$('#kA').textContent=fmt(users.filter(u=>(u.lastSeen||0)>day).length);$('#kC').textContent=fmt(users.reduce((a,u)=>a+(u.coins||0),0));$('#kB').textContent=fmt(users.filter(u=>u.banned).length);
     const pend=reqs.filter(r=>r.status==='pending').length;
-    $('#tabs').innerHTML=[['users','المستخدمين ('+users.length+')'],['rooms','الغرف ('+rooms.length+')'],['agency','طلبات الوكالات ('+pend+')'],['hosts','طلبات المضيفين ('+users.filter(u=>u.hostReq&&u.hostReq.status==='pending').length+')'],['sellers','🏦 وكلاء الشحن'],['fams','🏰 العائلات والمتجر'],['earn','💰 المضيفين وأرباحهم'],['rank','الترتيب'],['inv','الدعوات'],['cfg','إعدادات الصوت'],['media','🎬 فيديوهات الإطارات والهدايا']].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+    $('#tabs').innerHTML=[['users','المستخدمين ('+users.length+')'],['rooms','الغرف ('+rooms.length+')'],['agency','طلبات الوكالات ('+pend+')'],['hosts','طلبات المضيفين ('+users.filter(u=>u.hostReq&&u.hostReq.status==='pending').length+')'],['sellers','🏦 وكلاء الشحن'],['fams','🏰 العائلات والمتجر'],['earn','💰 المضيفين وأرباحهم'],['rank','الترتيب'],['inv','الدعوات'],['cfg','إعدادات الصوت'],['media','🎬 فيديوهات الإطارات والهدايا والدخوليات'],['rep','🚩 البلاغات']].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
     $('#q').parentElement.style.display=tab==='users'?'':'none';
     if(tab==='users'){setTimeout(loadPend,50);const q=$('#q').value.trim();const list=users.filter(u=>!q||(u.name||'').includes(q)||(u.email||'').includes(q)).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
     $('#tbl').innerHTML=`<table><thead><tr><th>المستخدم</th><th>الكوينزات</th><th>VIP</th><th>الدور</th><th>آخر ظهور</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${list.map(u=>`<tr><td><span class="who">${u.photo?`<img src="${esc(u.photo)}" alt="">`:'<span class="ph">؟</span>'}<span><b>${esc(u.name||'بدون اسم')}</b> <small style="color:var(--gold)">ID ${esc(String(u.shortId||''))}</small><br><small style="color:var(--mute);direction:ltr">${esc(u.email)}</small></span></span></td>
@@ -121,6 +121,7 @@ if(!cfg){show('cfgBox')}else{
     if(tab==='hosts'){const L=users.filter(u=>u.hostReq).sort((a,b)=>(b.hostReq.t||0)-(a.hostReq.t||0));$('#tbl').innerHTML=`<table><thead><tr><th>المتقدم</th><th>اسم البث</th><th>الدولة</th><th>النوع</th><th>الوكالة</th><th>التواصل</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(u=>{const h=u.hostReq;return `<tr><td>${esc(u.name)}<br><small style="color:var(--mute)">ID ${esc(u.shortId||'')}</small></td><td><b>${esc(h.name)}</b></td><td>${esc(h.country)}</td><td>${h.kind==='video'?'فيديو':'صوتي'}</td><td>${esc(h.agencyId||'—')}</td><td style="direction:ltr">${esc(h.contact)}</td><td>${h.status==='approved'?'<span class="tag ok">مقبول</span>':h.status==='rejected'?'<span class="tag bad">مرفوض</span>':'<span class="tag vipt">قيد المراجعة</span>'}</td><td style="white-space:nowrap">${h.status==='pending'?`<button class="b g" data-hst="approved" data-id="${u.id}">قبول</button> <button class="b r" data-hst="rejected" data-id="${u.id}">رفض</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" style="color:var(--mute)">ما فيه طلبات</td></tr>'}</tbody></table>`;return}
     if(tab==='fams'){famsTab();return}
     if(tab==='media'){mediaTab();return}
+    if(tab==='rep'){repTab();return}
     if(tab==='sellers'){const S2=users.filter(u=>u.seller).sort((a,b)=>(b.sellerBought||0)-(a.sellerBought||0));const F=v=>`<span title="${Number(v||0).toLocaleString('en-US')}">${fmt(v||0)}</span>`;
       $('#tbl').innerHTML=`<div class="kpi" style="max-width:620px;margin-bottom:12px"><b style="font-size:15px">➕ إضافة وكيل شحن</b><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input class="in" id="slAddId" placeholder="ID المستخدم" style="width:160px" aria-label="ID المستخدم"><button class="b p" id="slAdd">اجعله وكيل شحن</button></div><small style="color:var(--mute)">الوكيل يشتري منك كوينزات (تضيفها لمخزونه هنا)، ويشحن الزبائن من داخل التطبيق من «مركز وكيل الشحن» في صفحته.</small></div>
       <table><thead><tr><th>الوكيل</th><th>المخزون الحالي</th><th>اشترى منك</th><th>شحن للزبائن</th><th>بيع كوينزات له</th><th></th></tr></thead><tbody>${S2.map(u=>`<tr><td><span class="who">${u.photo?`<img src="${esc(u.photo)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover">`:''}<span><b>${esc(u.name||'')}</b><br><small style="color:var(--mute)">ID: ${esc(u.shortId||'—')}</small></span></span></td>
@@ -172,7 +173,7 @@ async function mediaTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(
   const posters={};await Promise.all(L.map(it=>db.collection('config').doc('mp_'+it.id).get().then(d=>{if(d.exists)posters[it.id]=d.data().d}).catch(()=>{})));
   $('#tbl').innerHTML=`<div class="kpi" style="max-width:640px;margin-bottom:14px"><b style="font-size:15px">➕ إضافة فيديو</b>
     <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
-      <select class="in" id="mdType" aria-label="النوع"><option value="frame">إطار صورة</option><option value="gift">هدية</option></select>
+      <select class="in" id="mdType" aria-label="النوع"><option value="frame">إطار صورة</option><option value="gift">هدية</option><option value="ent">دخولية</option></select>
       <input class="in" id="mdName" placeholder="الاسم (مثلاً: إطار النار)" style="width:200px" aria-label="الاسم">
       <input class="in" id="mdPrice" type="number" min="0" placeholder="السعر بالكوينز" style="width:150px" aria-label="السعر">
       <select class="in" id="mdBlend" aria-label="الخلفية"><option value="black">خلفية سوداء (أخفيها تلقائياً)</option><option value="alpha">WebM شفاف</option></select>
@@ -183,11 +184,11 @@ async function mediaTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(
       <input type="file" id="mdFile" accept="video/mp4,video/webm,video/quicktime" aria-label="ملف الفيديو">
       <button class="b" id="mdUp">رفع ونشر</button><span id="mdState" style="color:var(--mute)"></span></div>
     <video id="mdPrev" muted loop playsinline style="display:none;margin-top:10px;max-width:220px;max-height:220px;border-radius:12px;background:#000"></video>
-    <p style="color:var(--mute);margin:10px 0 0;line-height:1.8;font-size:12.5px">• المدة 3–6 ثواني والحجم أقل من 3MB.<br>• الإطار: خلي نص الدائرة فاضي (أسود) عشان صورة العضو، والإطار مربع.<br>• بعد النشر يوصل للأعضاء خلال دقايق: الإطار في المتجر، والهدية في قائمة الهدايا.</p></div>
+    <p style="color:var(--mute);margin:10px 0 0;line-height:1.8;font-size:12.5px">• المدة 3–6 ثواني والحجم أقل من 3MB.<br>• الإطار: خلي نص الدائرة فاضي (أسود) عشان صورة العضو، والإطار مربع.<br>• بعد النشر يوصل للأعضاء خلال دقايق: الإطار والدخولية في المتجر، والهدية في قائمة الهدايا (رائج).</p></div>
     <h3 style="margin:6px 0 10px">🎬 الفيديوهات (${L.length})</h3>${L.length?`<table><thead><tr><th>الصورة</th><th>الاسم</th><th>النوع</th><th>السعر</th><th>الحجم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${L.map(it=>`<tr>
       <td>${posters[it.id]?`<img src="${posters[it.id]}" alt="" style="width:56px;height:56px;object-fit:contain;background:#1a1030;border-radius:10px">`:'—'}</td>
-      <td><b>${esc(it.name||'')}</b></td><td>${it.type==='gift'?'🎁 هدية':'⭕ إطار'}</td><td>${fmt(it.price||0)}</td><td>${(it.size/1048576).toFixed(1)}MB</td>
-      <td>${it.on===false?'<span class="tag">متوقف</span>':'<span class="tag ok">ظاهر</span>'}<br><small style="color:var(--mute)">${it.type==='gift'?`${it.sound===false?'🔇':'🔊'} ×${it.rep||2}`:''}</small></td>
+      <td><b>${esc(it.name||'')}</b></td><td>${it.type==='gift'?'🎁 هدية':it.type==='ent'?'🚀 دخولية':'⭕ إطار'}</td><td>${fmt(it.price||0)}</td><td>${(it.size/1048576).toFixed(1)}MB</td>
+      <td>${it.on===false?'<span class="tag">متوقف</span>':'<span class="tag ok">ظاهر</span>'}<br><small style="color:var(--mute)">${it.type!=='frame'?`${it.sound===false?'🔇':'🔊'} ×${it.rep||(it.type==='ent'?1:2)}`:''}</small></td>
       <td><button class="b" data-mdedit="${esc(it.id)}">تعديل</button> <button class="b" data-mdon="${esc(it.id)}">${it.on===false?'إظهار':'إيقاف'}</button> <button class="b" data-mddel="${esc(it.id)}" style="background:#5E0A1E">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p style="color:var(--mute)">ما رفعت فيديوهات للحين</p>'}`;
   $('#mdFile').onchange=()=>{const f=$('#mdFile').files[0],v=$('#mdPrev');if(!f){v.style.display='none';return}v.src=URL.createObjectURL(f);v.style.display='block';v.play().catch(()=>{});
     if(!$('#mdName').value)$('#mdName').value=f.name.replace(/\.[^.]+$/,'')}}
@@ -211,14 +212,14 @@ async function mediaUpload(){const f=$('#mdFile').files[0],type=$('#mdType').val
     const id=Date.now().toString(36),n=Math.ceil(b64.length/MCHUNK);
     for(let k=0;k<n;k++){st(`أرفع ${k+1} من ${n}...`);await db.collection('config').doc(`mc_${id}_${k}`).set({d:b64.slice(k*MCHUNK,(k+1)*MCHUNK)})}
     st('أحفظ الصورة...');await db.collection('config').doc('mp_'+id).set({d:P.png});
-    const L=await mediaIndex();L.push({id,type,name,price,mime:f.type||'video/mp4',blend,n,size:f.size,on:true,t:Date.now(),rep:+$('#mdRep').value||2,sound:$('#mdSound').checked});
+    const L=await mediaIndex();L.push({id,type,name,price,mime:f.type||'video/mp4',blend,n,size:f.size,on:true,t:Date.now(),rep:type==='ent'?Math.min(3,+$('#mdRep').value||1):(+$('#mdRep').value||2),sound:$('#mdSound').checked});
     await db.collection('config').doc('media').set({items:L});
     toast('تم النشر ✅');st('');mediaTab()}catch(e){toast('ما تم: '+(e.code||e.message||''));st('');$('#mdUp').disabled=false}}
 
 async function mediaEdit(id){const L=await mediaIndex();const it=L.find(x=>x.id===id);if(!it)return;
   const nm=prompt('الاسم',it.name||'');if(nm===null)return;const pr=prompt('السعر بالكوينز',String(it.price||0));if(pr===null)return;
   it.name=nm.trim()||it.name;it.price=Math.max(0,Math.floor(+pr||0));
-  if(it.type==='gift'){const rp=prompt('كم مرة يتكرر الفيديو؟ (1-5)',String(it.rep||2));if(rp!==null)it.rep=Math.max(1,Math.min(5,Math.floor(+rp||2)));it.sound=confirm('يطلع بالصوت؟ (موافق = بالصوت، إلغاء = بدون صوت)')}
+  if(it.type!=='frame'){const rp=prompt('كم مرة يتكرر الفيديو؟ (1-5)',String(it.rep||2));if(rp!==null)it.rep=Math.max(1,Math.min(5,Math.floor(+rp||2)));it.sound=confirm('يطلع بالصوت؟ (موافق = بالصوت، إلغاء = بدون صوت)')}
   it.t=it.t;await db.collection('config').doc('media').set({items:L});toast('تم التعديل');mediaTab()}
 async function mediaToggle(id){const L=await mediaIndex();const it=L.find(x=>x.id===id);if(!it)return;it.on=it.on===false;await db.collection('config').doc('media').set({items:L});toast(it.on?'صار ظاهر':'توقف');mediaTab()}
 async function mediaDelete(id){if(!confirm('حذف نهائي؟ اللي اشتروا الإطار يرجع لهم إطار VIP.'))return;const L=await mediaIndex();const it=L.find(x=>x.id===id);
@@ -230,6 +231,19 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.mdedit){mediaEdit(t.dataset.mdedit).catch(er=>toast('ما تم: '+er.code));return}
   if(t.dataset.mdon){mediaToggle(t.dataset.mdon).catch(er=>toast('ما تم: '+er.code));return}
   if(t.dataset.mddel){mediaDelete(t.dataset.mddel).catch(er=>toast('ما تم: '+er.code));return}});
+
+/* ---------- 🚩 reports from members ---------- */
+async function repTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(--mute)">جاري التحميل...</p>';
+  try{const[a,b]=await Promise.all([db.collection('rooms/reports/messages').orderBy('t','desc').limit(200).get(),db.collection('rooms/reportsok/messages').limit(500).get()]);
+    const done=new Set(b.docs.map(d=>d.data().id));const L=a.docs.map(d=>({id:d.id,...d.data()}));const open=L.filter(r=>!done.has(r.id)),old=L.filter(r=>done.has(r.id));
+    if(tab!=='rep')return;
+    const row=(r,act)=>{const u=users.find(x=>x.id===r.target)||{};return `<tr><td>${new Date(r.t).toLocaleString('ar')}</td><td><b>${esc(r.tname||u.name||'—')}</b><br><small style="color:var(--gold)">ID ${esc(String(u.shortId||r.tsid||''))}</small>${u.banned?' <span class="tag">محظور</span>':''}</td><td>${esc(r.why||'')}${r.txt?`<br><small style="color:var(--mute)">${esc(r.txt)}</small>`:''}</td><td>${esc(r.name||'')}</td><td>${act?`<button class="b" data-repban="${esc(r.target)}" style="background:#5E0A1E">${u.banned?'فك الحظر':'حظر'}</button> <button class="b" data-repok="${esc(r.id)}">تم</button>`:''}</td></tr>`};
+    $('#tbl').innerHTML=`<h3 style="margin:6px 0 10px">🚩 بلاغات جديدة (${open.length})</h3>${open.length?`<table><thead><tr><th>الوقت</th><th>المبلَّغ عنه</th><th>السبب</th><th>المبلِّغ</th><th>إجراء</th></tr></thead><tbody>${open.map(r=>row(r,1)).join('')}</tbody></table>`:'<p style="color:var(--mute)">ما فيه بلاغات جديدة 👍</p>'}
+      ${old.length?`<h3 style="margin:20px 0 10px">منتهية (${old.length})</h3><table><tbody>${old.slice(0,50).map(r=>row(r,0)).join('')}</tbody></table>`:''}`}catch(e){$('#tbl').innerHTML='<p style="padding:20px">ما قدرنا نحمّل: '+esc(e.code||e.message||'')+'</p>'}}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.repok){db.collection('rooms/reportsok/messages').add({uid:auth.currentUser.uid,id:t.dataset.repok,t:Date.now()}).then(()=>{toast('تم');repTab()}).catch(er=>toast('ما تم: '+er.code));return}
+  if(t.dataset.repban){const u=users.find(x=>x.id===t.dataset.repban);if(!u){toast('المستخدم مو موجود');return}if(!u.banned&&!confirm(`حظر ${u.name||''}؟`))return;
+    db.collection('users').doc(u.id).update({banned:!u.banned}).then(()=>{toast(u.banned?'تم فك الحظر':'تم الحظر');setTimeout(repTab,600)}).catch(er=>toast('ما تم: '+er.code));return}});
 
 const upd=(id,data,msg)=>db.collection('users').doc(id).update(data).then(()=>toast(msg)).catch(e=>toast('ما تم: '+e.code));
   document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
