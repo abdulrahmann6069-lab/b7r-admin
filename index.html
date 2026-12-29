@@ -102,7 +102,7 @@ if(!cfg){show('cfgBox')}else{
     unsubs=[db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err),db.collection('rooms').onSnapshot(s=>{rooms=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err),db.collection('agencyRequests').onSnapshot(s=>{reqs=s.docs.map(d=>({id:d.id,...d.data()}));draw()},err)]});
   function draw(){const day=Date.now()-864e5;$('#kU').textContent=fmt(users.length);$('#kA').textContent=fmt(users.filter(u=>(u.lastSeen||0)>day).length);$('#kC').textContent=fmt(users.reduce((a,u)=>a+(u.coins||0),0));$('#kB').textContent=fmt(users.filter(u=>u.banned).length);
     const pend=reqs.filter(r=>r.status==='pending').length;
-    $('#tabs').innerHTML=[['users','المستخدمين ('+users.length+')'],['rooms','الغرف ('+rooms.length+')'],['agency','طلبات الوكالات ('+pend+')'],['hosts','طلبات المضيفين ('+users.filter(u=>u.hostReq&&u.hostReq.status==='pending').length+')'],['sellers','🏦 وكلاء الشحن'],['fams','🏰 العائلات والمتجر'],['earn','💰 المضيفين وأرباحهم'],['rank','الترتيب'],['inv','الدعوات'],['cfg','إعدادات الصوت']].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+    $('#tabs').innerHTML=[['users','المستخدمين ('+users.length+')'],['rooms','الغرف ('+rooms.length+')'],['agency','طلبات الوكالات ('+pend+')'],['hosts','طلبات المضيفين ('+users.filter(u=>u.hostReq&&u.hostReq.status==='pending').length+')'],['sellers','🏦 وكلاء الشحن'],['fams','🏰 العائلات والمتجر'],['earn','💰 المضيفين وأرباحهم'],['rank','الترتيب'],['inv','الدعوات'],['cfg','إعدادات الصوت'],['media','🎬 فيديوهات الإطارات والهدايا']].map(([k,l])=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
     $('#q').parentElement.style.display=tab==='users'?'':'none';
     if(tab==='users'){setTimeout(loadPend,50);const q=$('#q').value.trim();const list=users.filter(u=>!q||(u.name||'').includes(q)||(u.email||'').includes(q)).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
     $('#tbl').innerHTML=`<table><thead><tr><th>المستخدم</th><th>الكوينزات</th><th>VIP</th><th>الدور</th><th>آخر ظهور</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${list.map(u=>`<tr><td><span class="who">${u.photo?`<img src="${esc(u.photo)}" alt="">`:'<span class="ph">؟</span>'}<span><b>${esc(u.name||'بدون اسم')}</b> <small style="color:var(--gold)">ID ${esc(String(u.shortId||''))}</small><br><small style="color:var(--mute);direction:ltr">${esc(u.email)}</small></span></span></td>
@@ -120,6 +120,7 @@ if(!cfg){show('cfgBox')}else{
       db.collection('config').doc('app').get().then(d=>{const v=d.exists&&d.data().agoraAppId&&d.data().agoraCert;$('#agState').textContent=v?'✅ الصوت مفعّل (App ID محفوظ)':'⚠️ ما فيه App ID للحين، الصوت متوقف';}).catch(()=>{});return}
     if(tab==='hosts'){const L=users.filter(u=>u.hostReq).sort((a,b)=>(b.hostReq.t||0)-(a.hostReq.t||0));$('#tbl').innerHTML=`<table><thead><tr><th>المتقدم</th><th>اسم البث</th><th>الدولة</th><th>النوع</th><th>الوكالة</th><th>التواصل</th><th>الحالة</th><th></th></tr></thead><tbody>${L.map(u=>{const h=u.hostReq;return `<tr><td>${esc(u.name)}<br><small style="color:var(--mute)">ID ${esc(u.shortId||'')}</small></td><td><b>${esc(h.name)}</b></td><td>${esc(h.country)}</td><td>${h.kind==='video'?'فيديو':'صوتي'}</td><td>${esc(h.agencyId||'—')}</td><td style="direction:ltr">${esc(h.contact)}</td><td>${h.status==='approved'?'<span class="tag ok">مقبول</span>':h.status==='rejected'?'<span class="tag bad">مرفوض</span>':'<span class="tag vipt">قيد المراجعة</span>'}</td><td style="white-space:nowrap">${h.status==='pending'?`<button class="b g" data-hst="approved" data-id="${u.id}">قبول</button> <button class="b r" data-hst="rejected" data-id="${u.id}">رفض</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" style="color:var(--mute)">ما فيه طلبات</td></tr>'}</tbody></table>`;return}
     if(tab==='fams'){famsTab();return}
+    if(tab==='media'){mediaTab();return}
     if(tab==='sellers'){const S2=users.filter(u=>u.seller).sort((a,b)=>(b.sellerBought||0)-(a.sellerBought||0));const F=v=>`<span title="${Number(v||0).toLocaleString('en-US')}">${fmt(v||0)}</span>`;
       $('#tbl').innerHTML=`<div class="kpi" style="max-width:620px;margin-bottom:12px"><b style="font-size:15px">➕ إضافة وكيل شحن</b><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><input class="in" id="slAddId" placeholder="ID المستخدم" style="width:160px" aria-label="ID المستخدم"><button class="b p" id="slAdd">اجعله وكيل شحن</button></div><small style="color:var(--mute)">الوكيل يشتري منك كوينزات (تضيفها لمخزونه هنا)، ويشحن الزبائن من داخل التطبيق من «مركز وكيل الشحن» في صفحته.</small></div>
       <table><thead><tr><th>الوكيل</th><th>المخزون الحالي</th><th>اشترى منك</th><th>شحن للزبائن</th><th>بيع كوينزات له</th><th></th></tr></thead><tbody>${S2.map(u=>`<tr><td><span class="who">${u.photo?`<img src="${esc(u.photo)}" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover">`:''}<span><b>${esc(u.name||'')}</b><br><small style="color:var(--mute)">ID: ${esc(u.shortId||'—')}</small></span></span></td>
@@ -191,6 +192,67 @@ const upd=(id,data,msg)=>db.collection('users').doc(id).update(data).then(()=>to
     if(t.dataset.ban){if(!u.banned&&!confirm(`حظر ${u.name}؟`))return;upd(u.id,{banned:!u.banned},u.banned?'تم فك الحظر':'تم الحظر')}});
 }
 }
+
+/* ---------- 🎬 video frames & video gifts (stored in Firestore config/*, read by the app) ---------- */
+const MCHUNK=700000, MMAX=3*1024*1024;
+async function mediaIndex(){const d=await db.collection('config').doc('media').get();return (d.exists&&d.data().items)||[]}
+async function mediaTab(){$('#tbl').innerHTML='<p style="padding:20px;color:var(--mute)">جاري التحميل...</p>';
+  let L=[];try{L=await mediaIndex()}catch(e){$('#tbl').innerHTML='<p style="padding:20px">ما قدرنا نحمّل: '+esc(e.code||e.message||'')+'</p>';return}
+  if(tab!=='media')return;
+  const posters={};await Promise.all(L.map(it=>db.collection('config').doc('mp_'+it.id).get().then(d=>{if(d.exists)posters[it.id]=d.data().d}).catch(()=>{})));
+  $('#tbl').innerHTML=`<div class="kpi" style="max-width:640px;margin-bottom:14px"><b style="font-size:15px">➕ إضافة فيديو</b>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+      <select class="in" id="mdType" aria-label="النوع"><option value="frame">إطار صورة</option><option value="gift">هدية</option></select>
+      <input class="in" id="mdName" placeholder="الاسم (مثلاً: إطار النار)" style="width:200px" aria-label="الاسم">
+      <input class="in" id="mdPrice" type="number" min="0" placeholder="السعر بالكوينز" style="width:150px" aria-label="السعر">
+      <select class="in" id="mdBlend" aria-label="الخلفية"><option value="black">خلفية سوداء (أخفيها تلقائياً)</option><option value="alpha">WebM شفاف</option></select>
+    </div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+      <input type="file" id="mdFile" accept="video/mp4,video/webm,video/quicktime" aria-label="ملف الفيديو">
+      <button class="b" id="mdUp">رفع ونشر</button><span id="mdState" style="color:var(--mute)"></span></div>
+    <video id="mdPrev" muted loop playsinline style="display:none;margin-top:10px;max-width:220px;max-height:220px;border-radius:12px;background:#000"></video>
+    <p style="color:var(--mute);margin:10px 0 0;line-height:1.8;font-size:12.5px">• المدة 3–6 ثواني والحجم أقل من 3MB.<br>• الإطار: خلي نص الدائرة فاضي (أسود) عشان صورة العضو، والإطار مربع.<br>• بعد النشر يوصل للأعضاء خلال دقايق: الإطار في المتجر، والهدية في قائمة الهدايا.</p></div>
+    <h3 style="margin:6px 0 10px">🎬 الفيديوهات (${L.length})</h3>${L.length?`<table><thead><tr><th>الصورة</th><th>الاسم</th><th>النوع</th><th>السعر</th><th>الحجم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${L.map(it=>`<tr>
+      <td>${posters[it.id]?`<img src="${posters[it.id]}" alt="" style="width:56px;height:56px;object-fit:contain;background:#1a1030;border-radius:10px">`:'—'}</td>
+      <td><b>${esc(it.name||'')}</b></td><td>${it.type==='gift'?'🎁 هدية':'⭕ إطار'}</td><td>${fmt(it.price||0)}</td><td>${(it.size/1048576).toFixed(1)}MB</td>
+      <td>${it.on===false?'<span class="tag">متوقف</span>':'<span class="tag ok">ظاهر</span>'}</td>
+      <td><button class="b" data-mdon="${esc(it.id)}">${it.on===false?'إظهار':'إيقاف'}</button> <button class="b" data-mddel="${esc(it.id)}" style="background:#5E0A1E">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p style="color:var(--mute)">ما رفعت فيديوهات للحين</p>'}`;
+  $('#mdFile').onchange=()=>{const f=$('#mdFile').files[0],v=$('#mdPrev');if(!f){v.style.display='none';return}v.src=URL.createObjectURL(f);v.style.display='block';v.play().catch(()=>{});
+    if(!$('#mdName').value)$('#mdName').value=f.name.replace(/\.[^.]+$/,'')}}
+
+/* still picture from the video: frame at ~40%, black turned transparent (or real alpha kept) */
+function mediaPoster(file,type,blend){return new Promise((res,rej)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
+  v.onerror=()=>rej(new Error('الفيديو ما ينقرأ، جرّب MP4'));
+  v.onloadedmetadata=()=>{v.currentTime=Math.min(v.duration*.4,2)};
+  v.onseeked=()=>{const S=type==='frame'?200:260,w=v.videoWidth,h=v.videoHeight,sc=Math.min(S/w,S/h),cw=Math.round(w*sc),ch=Math.round(h*sc);
+    const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');x.drawImage(v,0,0,cw,ch);
+    if(blend!=='alpha'){const im=x.getImageData(0,0,cw,ch),p=im.data;for(let i=0;i<p.length;i+=4){const m=Math.max(p[i],p[i+1],p[i+2]);if(m<8){p[i+3]=0;continue}const a=m/255;p[i]=Math.min(255,p[i]/a);p[i+1]=Math.min(255,p[i+1]/a);p[i+2]=Math.min(255,p[i+2]/a);p[i+3]=m}x.putImageData(im,0,0)}
+    res({png:c.toDataURL('image/png'),dur:v.duration,w,h})}})}
+
+async function mediaUpload(){const f=$('#mdFile').files[0],type=$('#mdType').value,blend=$('#mdBlend').value,name=$('#mdName').value.trim(),price=Math.max(0,Math.floor(+$('#mdPrice').value||0));
+  const st=t=>$('#mdState').textContent=t;
+  if(!f){toast('اختر ملف فيديو');return}if(!name){toast('اكتب اسم');return}if(f.size>MMAX){toast('الفيديو أكبر من 3MB، صغّره وجرب');return}
+  if(price<=0&&!confirm('السعر صفر — يعني مجاني. متأكد؟'))return;
+  $('#mdUp').disabled=true;
+  try{st('أجهّز الصورة...');const P=await mediaPoster(f,type,blend);if(P.dur>12&&!confirm('الفيديو أطول من 12 ثانية، يفضّل يكون قصير. تكمل؟')){$('#mdUp').disabled=false;st('');return}
+    const b64=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.onerror=()=>j(fr.error);fr.readAsDataURL(f)});
+    const id=Date.now().toString(36),n=Math.ceil(b64.length/MCHUNK);
+    for(let k=0;k<n;k++){st(`أرفع ${k+1} من ${n}...`);await db.collection('config').doc(`mc_${id}_${k}`).set({d:b64.slice(k*MCHUNK,(k+1)*MCHUNK)})}
+    st('أحفظ الصورة...');await db.collection('config').doc('mp_'+id).set({d:P.png});
+    const L=await mediaIndex();L.push({id,type,name,price,mime:f.type||'video/mp4',blend,n,size:f.size,on:true,t:Date.now()});
+    await db.collection('config').doc('media').set({items:L});
+    toast('تم النشر ✅');st('');mediaTab()}catch(e){toast('ما تم: '+(e.code||e.message||''));st('');$('#mdUp').disabled=false}}
+
+async function mediaToggle(id){const L=await mediaIndex();const it=L.find(x=>x.id===id);if(!it)return;it.on=it.on===false;await db.collection('config').doc('media').set({items:L});toast(it.on?'صار ظاهر':'توقف');mediaTab()}
+async function mediaDelete(id){if(!confirm('حذف نهائي؟ اللي اشتروا الإطار يرجع لهم إطار VIP.'))return;const L=await mediaIndex();const it=L.find(x=>x.id===id);
+  await db.collection('config').doc('media').set({items:L.filter(x=>x.id!==id)});
+  if(it){for(let k=0;k<it.n;k++)await db.collection('config').doc(`mc_${id}_${k}`).delete().catch(()=>{})}await db.collection('config').doc('mp_'+id).delete().catch(()=>{});toast('انحذف');mediaTab()}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='mdUp'){mediaUpload();return}
+  if(t.dataset.mdon){mediaToggle(t.dataset.mdon).catch(er=>toast('ما تم: '+er.code));return}
+  if(t.dataset.mddel){mediaDelete(t.dataset.mddel).catch(er=>toast('ما تم: '+er.code));return}});
+
 </script>
 </body>
 </html>
