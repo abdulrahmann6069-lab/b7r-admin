@@ -1,8 +1,8 @@
 {
-  "version": "3.44.0",
-  "url": "https://abdulrahmann6069-lab.github.io/b7r-admin/ota/b7r-3.44.0.zip",
-  "checksum": "91f0ecc0f6c6603a6d0d4e012d3484d83a5d04318869195ca2b6f4357a49d55b",
+  "version": "3.45.0",
+  "url": "https://abdulrahmann6069-lab.github.io/b7r-admin/ota/b7r-3.45.0.zip",
+  "checksum": "5bf2f5a5278aef8e695d37ebff11eadf43c0bf9abd12006792757cab63cf88f5",
   "minNative": 26,
-  "notes": "الغرفة: مايكات مرتبة، أزرار موحدة، زر متابعة، شات أوضح",
+  "notes": "الغرفة: 30 مايك بالسحب، غلاف المالك، بطاقة الغرفة، الكأس",
   "apk": "https://github.com/abdulrahmann6069-lab/b7r-live-app/releases/latest/download/B7R-LIVE.apk"
 }
