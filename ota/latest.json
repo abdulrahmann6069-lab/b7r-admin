@@ -1,8 +1,8 @@
 {
-  "version": "3.46.0",
-  "url": "https://abdulrahmann6069-lab.github.io/b7r-admin/ota/b7r-3.46.0.zip",
-  "checksum": "43b0725072d7ccae91f2ee76505a3e5a8719e70b530e6059f42dc4ffd190f538",
+  "version": "3.46.1",
+  "url": "https://abdulrahmann6069-lab.github.io/b7r-admin/ota/b7r-3.46.1.zip",
+  "checksum": "2643aa4dd000c9980c330a2ee6903a5be6d7acc0926ce2027820921f31c415d7",
   "minNative": 26,
-  "notes": "الغرفة: غلاف أنظف، الترحيب في الشات، الكأس يفتح صفحة الداعم",
+  "notes": "إصلاح الدخوليات: دخولية وحدة لكل شخص، والفيديو ما يطلع قبله صورة",
   "apk": "https://github.com/abdulrahmann6069-lab/b7r-live-app/releases/latest/download/B7R-LIVE.apk"
 }
