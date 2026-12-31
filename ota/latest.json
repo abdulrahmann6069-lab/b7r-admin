@@ -1,1 +1,8 @@
-{"version": "3.42.1", "url": "https://abdulrahmann6069-lab.github.io/b7r-admin/ota/b7r-3.42.1.zip", "checksum": "763143f83eb6789bdb10e6bf9f9c93d364e22d8700e4460f3f1d6a7d114c30ae", "minNative": 26, "notes": "رجوع للتصميم الملكي 3.41", "apk": "https://github.com/abdulrahmann6069-lab/b7r-live-app/releases/latest/download/B7R-LIVE.apk"}
+{
+  "version": "3.43.0",
+  "url": "https://abdulrahmann6069-lab.github.io/b7r-admin/ota/b7r-3.43.0.zip",
+  "checksum": "228470e2eee5c19522b8f845f17a71759e137aafc2a0c7dbb1e3eefb631ab451",
+  "minNative": 26,
+  "notes": "صفحتي: شبكة خدمات وحدة بدون تكرار",
+  "apk": "https://github.com/abdulrahmann6069-lab/b7r-live-app/releases/latest/download/B7R-LIVE.apk"
+}
