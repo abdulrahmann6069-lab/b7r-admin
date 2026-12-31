@@ -1,8 +1,8 @@
 {
-  "version": "3.47.0",
-  "url": "https://abdulrahmann6069-lab.github.io/b7r-admin/ota/b7r-3.47.0.zip",
-  "checksum": "17b4256e8787721a24801e4fe57ce4b9329a01810c5f6bdce84a3d483c329bf9",
+  "version": "3.51.0",
+  "url": "https://abdulrahmann6069-lab.github.io/b7r-admin/ota/b7r-3.51.0.zip",
+  "checksum": "495663231ec5f2a1f015247f8c74791ed03406b7768d0e85cea2baad211a3dfa",
   "minNative": 26,
-  "notes": "تصميم موحد: الأزرار والشريط العلوي والرئيسية وصفحتي",
+  "notes": "توحيد التصميم: الغرفة والمحادثة واللحظات والإعدادات والمهام والمتجر",
   "apk": "https://github.com/abdulrahmann6069-lab/b7r-live-app/releases/latest/download/B7R-LIVE.apk"
 }
